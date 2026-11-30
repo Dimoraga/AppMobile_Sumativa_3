@@ -2,7 +2,7 @@
 <resources>
 
     <style name="Theme.PizzeriaIlNono" parent="android:Theme.Material.Light.NoActionBar">
-        <!-- Evita la pantalla negra mientras Compose dibuja el primer frame -->
-        <item name="android:windowBackground">@color/white</item>
+        <!-- Mismo azul claro de la app: se ve en la pantalla de inicio y mientras Compose dibuja el primer frame -->
+        <item name="android:windowBackground">@color/azul_claro</item>
     </style>
 </resources>

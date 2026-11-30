@@ -10,3 +10,6 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+# En release solo se optimizan androidx y kotlin (ver packageScope en build.gradle.kts). Sin esta regla R8 mueve
+# algunas de sus clases a otro paquete, pierden el acceso entre ellas y la app se cierra al abrir (IllegalAccessError).
+-dontrepackage

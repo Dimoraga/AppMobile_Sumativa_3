@@ -3,4 +3,21 @@
     <string name="bienvenida_titulo">🍕 ¡Bienvenido a Pizzería Il Nono!</string>
     <string name="bienvenida_subtitulo">Las mejores pizzas, recién salidas del horno.</string>
     <string name="ver_menu">Ver menú</string>
+
+    <!-- Barra superior y menú desplegable -->
+    <string name="abrir_menu">Abrir menú</string>
+    <string name="volver_atras">Volver atrás</string>
+    <string name="menu_clientes">Clientes</string>
+    <string name="menu_productos">Productos</string>
+    <string name="menu_pedidos">Pedidos</string>
+
+    <!-- Notificador de progreso: qué se está haciendo y su detalle -->
+    <string name="carga_inicio">Cargando datos…</string>
+    <string name="carga_inicio_detalle">Preparando el menú y el stock</string>
+    <string name="carga_productos">Cargando productos…</string>
+    <string name="carga_productos_detalle">Revisando precios y disponibilidad</string>
+    <string name="carga_clientes">Generando resumen de clientes…</string>
+    <string name="carga_clientes_detalle">Sumando los pedidos de cada cliente</string>
+    <string name="carga_pedidos">Generando resumen de pedidos…</string>
+    <string name="carga_pedidos_detalle">Calculando totales y estados</string>
 </resources>

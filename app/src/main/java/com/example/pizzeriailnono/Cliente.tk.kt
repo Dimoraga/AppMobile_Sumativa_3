@@ -14,6 +14,9 @@ class Cliente (
 
     private val clave: Pair<String, String> get() = nombre.normalizado() to correo.trim().lowercase()
 
+    // Texto único por cliente (mismo criterio que equals), usado como clave en las listas
+    val identificador: String get() = "${clave.first}|${clave.second}"
+
     override fun equals(other: Any?): Boolean {
         if(this === other) return true
         if(other !is Cliente) return false

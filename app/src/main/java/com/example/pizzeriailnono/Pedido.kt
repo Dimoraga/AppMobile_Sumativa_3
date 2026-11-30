@@ -1,6 +1,7 @@
 package com.example.pizzeriailnono
 
 import java.time.LocalDate
+import java.util.concurrent.atomic.AtomicInteger
 
 // Los estados solo avanzan en orden: En preparación -> Listo -> En camino
 enum class EstadoPedido(val texto: String) {
@@ -27,6 +28,9 @@ class Pedido(
             "Un pedido admite entre ${RANGO_CANTIDAD.first} y ${RANGO_CANTIDAD.last} unidades de la misma pizza."
         }
     }
+
+    // Número correlativo, distinto para cada pedido: lo identifica en las listas
+    val numero: Int = contador.incrementAndGet()
 
     var estado: EstadoPedido = EstadoPedido.EN_PREPARACION
         private set
@@ -88,6 +92,7 @@ class Pedido(
     }
 
     companion object {
+        private val contador = AtomicInteger()
         val RANGO_CANTIDAD = 1..100
         const val MAX_PIZZAS_SIN_DESCUENTO = 4   // desde la quinta pizza se aplica el descuento
         const val PORCENTAJE_DESCUENTO = 10

@@ -1,5 +1,7 @@
 package com.example.pizzeriailnono
 
+import androidx.annotation.VisibleForTesting
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -7,11 +9,24 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
 
-enum class Pantalla { BIENVENIDA, DATOS, MENU, RESUMEN, CONFIRMADO, PEDIDOS }
+enum class Pantalla { BIENVENIDA, DATOS, MENU, RESUMEN, CONFIRMADO, PEDIDOS, CLIENTES, PRODUCTOS }
+
+// Los datos están en memoria y cargan al instante: esta espera simulada permite ver el indicador.
+// El notificador termina de aparecer a los 550 ms; el resto del tiempo permite leer sus mensajes.
+// Al conectar una base de datos o un servicio web, se reemplaza por la carga real.
+const val DURACION_CARGA_MS = 1000L
 
 // Estado y reglas de la app. Reutiliza el mismo dominio que la versión de consola (Pizzeria).
 class PizzeriaViewModel : ViewModel() {
+
+    companion object {
+        // Las pruebas la alargan para alcanzar a ver el indicador en emuladores lentos
+        @VisibleForTesting
+        var duracionCargaMs = DURACION_CARGA_MS
+    }
 
     private val productos = DatosPizzeria.crearProductos()
     val menu: List<Pizza> = productos.todos.filterIsInstance<Pizza>()
@@ -54,22 +69,48 @@ class PizzeriaViewModel : ViewModel() {
 
     val hayStock: Boolean get() = cambios >= 0 && inventario.hayStockParaAlguna(menu)
 
+    // --- Progreso: null cuando no hay nada cargando ---
+    private val progreso = GestorCarga(viewModelScope) { delay(duracionCargaMs) }
+    val carga: Carga? get() = progreso.actual
+
+    // El inicio aparece escalonado solo la primera vez (tampoco se repite al rotar).
+    // No es un estado observable a propósito: cambiarlo no debe redibujar nada
+    var inicioPresentado = false
+        private set
+
+    fun marcarInicioPresentado() {
+        inicioPresentado = true
+    }
+
+    init {
+        progreso.iniciar(Carga.INICIO)   // carga inicial; al estar en el ViewModel no se repite al rotar
+    }
+
     // ---------- Navegación ----------
+    // Todo cambio de pantalla pasa por aquí, así la pantalla y el progreso nunca quedan desincronizados
     fun irA(destino: Pantalla) {
         pantalla = destino
+        when (destino) {
+            Pantalla.CLIENTES -> progreso.iniciar(Carga.RESUMEN_CLIENTES)
+            Pantalla.PRODUCTOS -> progreso.iniciar(Carga.PRODUCTOS)
+            Pantalla.PEDIDOS -> progreso.iniciar(Carga.RESUMEN_PEDIDOS)
+            else -> progreso.cancelar()
+        }
     }
 
     fun iniciarPedido() {
         errorDatos = null
-        pantalla = Pantalla.DATOS
+        irA(Pantalla.DATOS)
     }
 
     fun volver() {
-        pantalla = when (pantalla) {
-            Pantalla.MENU -> Pantalla.DATOS
-            Pantalla.RESUMEN -> Pantalla.MENU
-            else -> Pantalla.BIENVENIDA
-        }
+        irA(
+            when (pantalla) {
+                Pantalla.MENU -> Pantalla.DATOS
+                Pantalla.RESUMEN -> Pantalla.MENU
+                else -> Pantalla.BIENVENIDA
+            }
+        )
     }
 
     // ---------- Paso 1: datos del cliente ----------
@@ -90,7 +131,7 @@ class PizzeriaViewModel : ViewModel() {
         cliente = Cliente(nombre.trim(), direccion.trim(), telefonoValido!!, correoValido!!)
         repartidor = repartidores.first { it.atiende(comunaElegida!!) }
         errorMenu = null
-        pantalla = Pantalla.MENU
+        irA(Pantalla.MENU)
     }
 
     val nombreRepartidor: String? get() = repartidor?.nombre
@@ -136,7 +177,7 @@ class PizzeriaViewModel : ViewModel() {
             return
         }
         errorMenu = null
-        pantalla = Pantalla.RESUMEN
+        irA(Pantalla.RESUMEN)
     }
 
     // ---------- Paso 3: revisar y confirmar ----------
@@ -159,11 +200,11 @@ class PizzeriaViewModel : ViewModel() {
             inventario.descontar(pedido.items)
         } catch (e: IllegalStateException) {
             errorMenu = "No se pudo reservar el pedido: ${e.message}"
-            pantalla = Pantalla.MENU
+            irA(Pantalla.MENU)
             return
         } catch (e: IllegalArgumentException) {
             errorMenu = "No se pudo reservar el pedido: ${e.message}"
-            pantalla = Pantalla.MENU
+            irA(Pantalla.MENU)
             return
         }
         clientes.registrar(pedido.cliente)
@@ -174,12 +215,12 @@ class PizzeriaViewModel : ViewModel() {
         }
         limpiarBorrador()
         cambios++
-        pantalla = Pantalla.CONFIRMADO
+        irA(Pantalla.CONFIRMADO)
     }
 
     fun cancelarPedido() {
         limpiarBorrador()
-        pantalla = Pantalla.BIENVENIDA
+        irA(Pantalla.BIENVENIDA)
     }
 
     private fun limpiarBorrador() {
@@ -193,7 +234,21 @@ class PizzeriaViewModel : ViewModel() {
         errorMenu = null
     }
 
+    // ---------- Clientes y productos ----------
+    // derivedStateOf: se recalcula solo cuando cambian los pedidos o 'cambios', no en cada redibujado
+    val resumenClientes: List<ResumenCliente> by derivedStateOf {
+        cambios.let { resumirClientes(clientes.todos, pedidosDelDia) }   // 'clientes' no es observable
+    }
+
+    // Unidades que permite el stock actual, sin contar un pedido aún no confirmado
+    fun unidadesEnStock(pizza: Pizza): Int = cambios.let { inventario.unidadesPosibles(pizza) }
+
     // ---------- Pedidos del día ----------
+    val totalesDelDia: TotalesDelDia by derivedStateOf { cambios.let { calcularTotales(pedidosDelDia) } }
+
+    // Leer 'cambios' hace que la tarjeta se vuelva a dibujar cuando el estado del pedido avanza
+    fun estadoDe(pedido: Pedido): EstadoPedido = cambios.let { pedido.estado }
+
     fun avanzarEstado(pedido: Pedido) {
         if (pedido.estado.siguiente() == null) return
         pedido.avanzarEstado()
