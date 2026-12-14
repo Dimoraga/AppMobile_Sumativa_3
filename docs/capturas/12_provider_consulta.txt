@@ -1,0 +1,11 @@
+Consulta: content://com.example.pizzeriailnono.provider/pedidos
+Filas: 1
+  _id = 2
+  cliente = Camila Rojas
+  telefono = +56 (912) 345-678
+  direccion = Av. Providencia 1234
+  detalle = 1 x Pepperoni, 2 x Margarita
+  repartidor = Gonzalo Espinosa
+  total = 38080
+  estado = En camino
+  fecha = 2026-12-14

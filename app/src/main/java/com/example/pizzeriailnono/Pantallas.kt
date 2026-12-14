@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -86,7 +87,8 @@ fun PizzeriaApp(vm: PizzeriaViewModel) {
                         enInicio = vm.pantalla == Pantalla.BIENVENIDA,
                         menuHabilitado = vm.carga == null,
                         onVolver = vm::volver,
-                        onElegir = vm::irA
+                        onElegir = vm::irA,
+                        onRepartidores = { actividad?.startActivity(RepartidoresActivity.intent(actividad)) }
                     )
                 }
             ) { innerPadding ->
@@ -424,6 +426,7 @@ private fun ConfirmadoScreen(vm: PizzeriaViewModel, modifier: Modifier) {
 @Composable
 private fun PedidosScreen(vm: PizzeriaViewModel, modifier: Modifier) {
     val pedidos = vm.pedidosDelDia
+    val avanzar = rememberAvanzador { pedido, contexto -> vm.avanzarEstado(pedido, contexto) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -448,8 +451,9 @@ private fun PedidosScreen(vm: PizzeriaViewModel, modifier: Modifier) {
                     Text("Estado: ${estado.texto}", fontWeight = FontWeight.Bold)
                     val siguiente = estado.siguiente()
                     if (siguiente != null) {
-                        Button(onClick = { vm.avanzarEstado(pedido) }) { Text("Avanzar a '${siguiente.texto}'") }
+                        Button(onClick = { avanzar(pedido) }) { Text("Avanzar a '${siguiente.texto}'") }
                     }
+                    AccionesContacto(pedido)
                 }
             }
         }
@@ -473,6 +477,14 @@ private fun PedidosScreen(vm: PizzeriaViewModel, modifier: Modifier) {
 
         item { TarjetaStock(vm) }
 
+        item {
+            val contexto = LocalContext.current
+            // Intent implícito (ACTION_SEND): comparte la lista con la app que elija el usuario
+            OutlinedButton(
+                onClick = { IntentsExternos.iniciar(contexto, IntentsExternos.exportar(pedidos.toList())) },
+                enabled = pedidos.isNotEmpty()
+            ) { Text(stringResource(R.string.accion_exportar_pedidos)) }
+        }
         item { OutlinedButton(onClick = vm::volver) { Text("Inicio") } }
     }
 }

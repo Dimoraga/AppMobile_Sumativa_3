@@ -45,7 +45,8 @@ fun BarraSuperior(
     enInicio: Boolean,
     menuHabilitado: Boolean,
     onVolver: () -> Unit,
-    onElegir: (Pantalla) -> Unit
+    onElegir: (Pantalla) -> Unit,
+    onRepartidores: () -> Unit
 ) {
     TopAppBar(
         title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold) },
@@ -64,14 +65,14 @@ fun BarraSuperior(
         },
         actions = {
             AnimatedVisibility(visible = enInicio, enter = entradaSuave, exit = salidaSuave) {
-                MenuPrincipal(menuHabilitado, onElegir)
+                MenuPrincipal(menuHabilitado, onElegir, onRepartidores)
             }
         }
     )
 }
 
 @Composable
-private fun MenuPrincipal(habilitado: Boolean, onElegir: (Pantalla) -> Unit) {
+private fun MenuPrincipal(habilitado: Boolean, onElegir: (Pantalla) -> Unit, onRepartidores: () -> Unit) {
     var abierto by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { abierto = true }, enabled = habilitado) {
@@ -88,6 +89,14 @@ private fun MenuPrincipal(habilitado: Boolean, onElegir: (Pantalla) -> Unit) {
                     onClick = { abierto = false; onElegir(opcion.destino) }
                 )
             }
+            // Esta opción abre otra actividad, no otra pantalla de esta
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_repartidores)) },
+                leadingIcon = {
+                    Icon(painterResource(R.drawable.ic_clientes), contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                },
+                onClick = { abierto = false; onRepartidores() }
+            )
         }
     }
 }

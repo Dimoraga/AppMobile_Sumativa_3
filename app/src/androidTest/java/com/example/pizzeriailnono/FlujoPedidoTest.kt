@@ -55,7 +55,10 @@ class FlujoPedidoTest {
     }
 
     @Before
-    fun esperarCargaInicial() = esperarTexto("Ver menú")
+    fun esperarCargaInicial() {
+        AlmacenPedidos.reiniciar()   // los pedidos son globales: cada prueba parte de un día vacío
+        esperarTexto("Ver menú")
+    }
 
     private fun llenarDatos(nombre: String = "Camila Rojas", telefono: String = "912345678") {
         rule.onNodeWithText("Ver menú").performClick()

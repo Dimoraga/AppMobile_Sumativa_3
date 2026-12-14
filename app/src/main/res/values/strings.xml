@@ -10,6 +10,21 @@
     <string name="menu_clientes">Clientes</string>
     <string name="menu_productos">Productos</string>
     <string name="menu_pedidos">Pedidos</string>
+    <string name="menu_repartidores">Repartidores</string>
+
+    <!-- Seguimiento de repartidores (segunda actividad) -->
+    <string name="repartidores_titulo">Repartidores</string>
+    <string name="repartidores_sin_pedidos">Aún no hay pedidos asignados. Aparecen aquí al confirmarlos.</string>
+
+    <!-- Acciones que abren otras apps (Intents implícitos) -->
+    <string name="accion_llamar">Llamar</string>
+    <string name="accion_mapa">Ver en mapa</string>
+    <string name="accion_exportar">Exportar</string>
+    <string name="accion_exportar_pedidos">Exportar pedidos</string>
+
+    <!-- Permiso del Content Provider -->
+    <string name="permiso_leer_pedidos">Leer pedidos de Pizzería Il Nono</string>
+    <string name="permiso_leer_pedidos_descripcion">Permite a la app ver los pedidos del día, con el nombre, teléfono y dirección de los clientes.</string>
 
     <!-- Notificador de progreso: qué se está haciendo y su detalle -->
     <string name="carga_inicio">Cargando datos…</string>

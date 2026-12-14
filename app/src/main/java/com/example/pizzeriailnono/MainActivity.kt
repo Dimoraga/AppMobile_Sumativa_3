@@ -8,12 +8,15 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import android.content.BroadcastReceiver
 import com.example.pizzeriailnono.ui.theme.PizzeriaIlNonoTheme
 
 class MainActivity : ComponentActivity() {
 
     // El ViewModel conserva el pedido, el inventario y los pedidos del día al rotar la pantalla
     private val viewModel: PizzeriaViewModel by viewModels()
+
+    private var receptorWifi: BroadcastReceiver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,10 +31,17 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         )
+        Notificaciones.crearCanales(this)
+        receptorWifi = ConexionWifiReceiver.registrar(this)
         setContent {
             PizzeriaIlNonoTheme {
                 PizzeriaApp(viewModel)
             }
         }
+    }
+
+    override fun onDestroy() {
+        receptorWifi?.let(::unregisterReceiver)
+        super.onDestroy()
     }
 }

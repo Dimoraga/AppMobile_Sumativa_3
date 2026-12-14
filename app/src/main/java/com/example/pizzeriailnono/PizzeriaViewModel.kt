@@ -4,18 +4,18 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import android.content.Context
 import kotlinx.coroutines.delay
 
 enum class Pantalla { BIENVENIDA, DATOS, MENU, RESUMEN, CONFIRMADO, PEDIDOS, CLIENTES, PRODUCTOS }
 
 // Los datos están en memoria y cargan al instante: esta espera simulada permite ver el indicador.
-// El notificador termina de aparecer a los 550 ms; el resto del tiempo permite leer sus mensajes.
+// Dura lo justo para que se vea el indicador sin hacer esperar al usuario.
 // Al conectar una base de datos o un servicio web, se reemplaza por la carga real.
 const val DURACION_CARGA_MS = 1000L
 
@@ -35,14 +35,15 @@ class PizzeriaViewModel : ViewModel() {
     private val clientes = Registro<Cliente>(actualizarDuplicados = true)
 
     val comunas: List<String> = repartidores.flatMap { it.comunas }.sorted()
-    val pedidosDelDia = mutableStateListOf<Pedido>()
+    // Compartidos con la otra actividad, el servicio y el Content Provider
+    val pedidosDelDia: MutableList<Pedido> = AlmacenPedidos.pedidos
 
     var pantalla by mutableStateOf(Pantalla.BIENVENIDA)
         private set
 
     // Sube cada vez que cambia algo que Compose no observa solo (estado de un pedido, inventario)
-    var cambios by mutableIntStateOf(0)
-        private set
+    private var cambiosLocales by mutableIntStateOf(0)
+    val cambios: Int get() = cambiosLocales + AlmacenPedidos.version   // también cambia al avanzar un pedido desde otra actividad
 
     // --- Formulario del cliente ---
     var nombre by mutableStateOf("")
@@ -214,7 +215,7 @@ class PizzeriaViewModel : ViewModel() {
             "[Notificación enviada a $it] Recibimos tu pedido de ${pedido.detallePizzas}. Total: ${pedido.total.comoMonto()}."
         }
         limpiarBorrador()
-        cambios++
+        cambiosLocales++
         irA(Pantalla.CONFIRMADO)
     }
 
@@ -249,12 +250,11 @@ class PizzeriaViewModel : ViewModel() {
     // Leer 'cambios' hace que la tarjeta se vuelva a dibujar cuando el estado del pedido avanza
     fun estadoDe(pedido: Pedido): EstadoPedido = cambios.let { pedido.estado }
 
-    fun avanzarEstado(pedido: Pedido) {
+    fun avanzarEstado(pedido: Pedido, contexto: Context) {
         if (pedido.estado.siguiente() == null) return
-        pedido.avanzarEstado()
+        AlmacenPedidos.avanzar(contexto, pedido)   // cambia el estado y avisa al cliente con el servicio
         mensajeNotificacion = pedido.correoNotificaciones?.let {
             "[Notificación enviada a $it] Tu pedido ahora está: ${pedido.estado.texto}."
         }
-        cambios++
     }
 }

@@ -1,0 +1,2 @@
+--------- beginning of main
+12-14 03:22:53.244  6689  6689 I ConexionWifiReceiver: Conectado a Wi-Fi. Sincronizando 1 pedido(s) pendiente(s) con la central.

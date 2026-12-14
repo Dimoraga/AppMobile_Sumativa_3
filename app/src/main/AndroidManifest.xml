@@ -2,6 +2,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <!-- Permiso que debe pedir otra app para leer los pedidos mediante el Content Provider -->
+    <permission
+        android:name="com.example.pizzeriailnono.permission.LEER_PEDIDOS"
+        android:description="@string/permiso_leer_pedidos_descripcion"
+        android:label="@string/permiso_leer_pedidos"
+        android:protectionLevel="dangerous" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -24,6 +36,25 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".RepartidoresActivity"
+            android:exported="false"
+            android:label="@string/repartidores_titulo"
+            android:launchMode="singleTop"
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/Theme.PizzeriaIlNono" />
+
+        <service
+            android:name=".NotificacionPedidoService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <provider
+            android:name=".PedidosProvider"
+            android:authorities="com.example.pizzeriailnono.provider"
+            android:exported="true"
+            android:readPermission="com.example.pizzeriailnono.permission.LEER_PEDIDOS" />
     </application>
 
 </manifest>
